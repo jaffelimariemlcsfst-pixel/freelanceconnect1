@@ -70,3 +70,18 @@ async def create_booking(booking: Booking):
 @app.get("/")
 async def root():
     return {"message": "FreelanceConnect API is running!"}
+class Rating(BaseModel):
+    score: float  # 1 to 5
+
+@app.post("/freelancers/{freelancer_id}/rate")
+async def rate_freelancer(freelancer_id: str, rating: Rating):
+    ref = db.collection("freelancers").document(freelancer_id)
+    doc = ref.get()
+    if not doc.exists:
+        raise HTTPException(status_code=404, detail="Freelancer not found")
+    data = doc.to_dict()
+    total = data["rating"] * data["reviews"] + rating.score
+    data["reviews"] += 1
+    data["rating"] = round(total / data["reviews"], 1)
+    ref.update({"rating": data["rating"], "reviews": data["reviews"]})
+    return {"message": "Rating submitted!", "new_rating": data["rating"]}
